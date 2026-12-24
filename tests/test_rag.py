@@ -183,3 +183,79 @@ def test_pas_de_sortie_reseau(monkeypatch, retriever):
     pipeline.ask("Comment lance-t-on l'interface MLflow ?")
     assert connexions, "le client n'a tenté aucune connexion : l'espion est mal placé"
     assert set(connexions) <= {"127.0.0.1", "::1"}, connexions
+
+
+
+def test_rag_main_lifespan_et_health(monkeypatch):
+    import api.rag_main as rag_main
+
+    class FakePipeline:
+        pass
+
+    monkeypatch.setattr(rag_main, "RagPipeline", FakePipeline)
+
+    with TestClient(rag_main.app) as client:
+        assert isinstance(rag_main.app.state.rag, FakePipeline)
+        r = client.get("/health")
+        assert r.status_code == 200
+        assert r.json() == {"status": "ok", "rag": True}
+
+
+def test_route_ask_rag_non_initialise():
+    from api.rag_router import router
+
+    app = FastAPI()
+    app.include_router(router)
+
+    with TestClient(app) as client:
+        r = client.post("/v1/rag/ask", json={"question": "Une question valide"})
+        assert r.status_code == 503
+
+
+def test_route_ingest(monkeypatch):
+    from types import SimpleNamespace
+
+    import rag.ingest
+    from api.rag_router import router
+
+    class FakeCollection:
+        def count(self):
+            return 12
+
+    bilan_attendu = {"documents": 2}
+
+    def fake_ingerer(col, emb):
+        assert isinstance(col, FakeCollection)
+        assert emb == "fake-embedding"
+        return bilan_attendu
+
+    monkeypatch.setattr(rag.ingest, "ingerer", fake_ingerer)
+
+    app = FastAPI()
+    app.include_router(router)
+    app.state.rag = SimpleNamespace(
+        retriever=SimpleNamespace(col=FakeCollection(), emb="fake-embedding")
+    )
+
+    with TestClient(app) as client:
+        r = client.post("/v1/rag/ingest")
+        assert r.status_code == 200
+        assert r.json() == {"fichiers": bilan_attendu, "total": 12}
+
+
+
+def test_lancement_api_main(monkeypatch):
+    import runpy
+
+    import uvicorn
+
+    appels = []
+
+    def fake_run(*args, **kwargs):
+        appels.append((args, kwargs))
+
+    monkeypatch.setattr(uvicorn, "run", fake_run)
+    runpy.run_path("api/main.py", run_name="__main__")
+
+    assert len(appels) == 1
+    assert appels[0][1]["port"] == 8000

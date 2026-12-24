@@ -5,10 +5,10 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[1]
 MODEL_PATH = Path(
     os.environ.get("MODEL_PATH")
+    or os.environ.get("SENTIMENT_MODELE")
     or RACINE / "models" / "sentiment.joblib"
 )
 
-# Le chargeur du package utilise SENTIMENT_MODELE.
 os.environ["SENTIMENT_MODELE"] = str(MODEL_PATH)
 
 from sentiment_app.predict import charger_modele  # noqa: E402

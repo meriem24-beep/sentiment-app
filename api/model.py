@@ -11,8 +11,8 @@ MODEL_PATH = Path(
 # Le chargeur du package utilise SENTIMENT_MODELE.
 os.environ["SENTIMENT_MODELE"] = str(MODEL_PATH)
 
-from sentiment_app.predict import charger_modele
-from sentiment_app.predict import predict as _predict
+from sentiment_app.predict import charger_modele  # noqa: E402
+from sentiment_app.predict import predict as _predict  # noqa: E402
 
 SEUIL_ABSTENTION = 0.60
 

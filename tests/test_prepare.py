@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.prepare import nettoyer, preparer
+from src.prepare import nettoyer
 
 
 def test_supprime_avis_vide():

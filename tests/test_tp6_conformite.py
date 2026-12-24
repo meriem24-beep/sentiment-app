@@ -35,8 +35,8 @@ def instructions_dockerfile():
             lignes.append(courant.strip())
         courant = ""
     resultat = []
-    for l in lignes:
-        mot, _, reste = l.partition(" ")
+    for ligne in lignes:
+        mot, _, reste = ligne.partition(" ")
         resultat.append((mot.upper(), reste.strip()))
     return resultat
 
@@ -82,13 +82,13 @@ def test_chemin_du_modele_lu_dans_l_environnement(monkeypatch, tmp_path):
 def test_dockerignore_exclut(motif):
     fichier = RACINE / ".dockerignore"
     assert fichier.exists(), ".dockerignore manquant (étape T3)"
-    lignes = {l.strip().rstrip("/") for l in fichier.read_text(encoding="utf-8").splitlines()}
+    lignes = {ligne.strip().rstrip("/") for ligne in fichier.read_text(encoding="utf-8").splitlines()}
     assert motif in lignes, f".dockerignore doit exclure « {motif} »"
 
 
 def test_env_est_ignore_par_git():
     gi = (RACINE / ".gitignore").read_text(encoding="utf-8").splitlines()
-    assert ".env" in [l.strip() for l in gi], "ajoutez « .env » à .gitignore : jamais de secrets dans Git"
+    assert ".env" in [ligne.strip() for ligne in gi], "ajoutez « .env » à .gitignore : jamais de secrets dans Git"
 
 
 # --------------------------------------------------------------- T3-T7 : Dockerfile

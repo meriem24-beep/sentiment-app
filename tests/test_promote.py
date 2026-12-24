@@ -4,7 +4,6 @@ import yaml
 
 from src.promote import promouvoir
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

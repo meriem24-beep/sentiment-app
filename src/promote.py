@@ -5,8 +5,8 @@
 from pathlib import Path
 
 import mlflow
-from mlflow import MlflowClient
 import yaml
+from mlflow import MlflowClient
 
 ROOT = Path(__file__).resolve().parents[1]
 PARAMS = ROOT / "params.yaml"

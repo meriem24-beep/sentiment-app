@@ -17,8 +17,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import v1
 from api.model import load_model
+from api.rag_router import router as rag_router
 from api.schemas import HealthResponse, PredictRequest, PredictResponse
 from api.securite import charger_cles
+from rag.generate import RagPipeline
 
 # Charge les variables du fichier .env sans écraser celles déjà définies.
 load_dotenv()
@@ -43,6 +45,7 @@ async def lifespan(app: FastAPI):
         )
 
     app.state.classifier = load_model()
+    app.state.rag = RagPipeline()
 
     logger.info(
         "Modèle chargé : %s ; %d clé(s) API",
@@ -86,6 +89,7 @@ app.add_middleware(
 
 # Activation des nouvelles routes.
 app.include_router(v1.router)
+app.include_router(rag_router)
 
 
 # ---------------------------------------------------------------------

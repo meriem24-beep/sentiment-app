@@ -1,5 +1,16 @@
+"""Raccord entre l'API et le modele entraine au TP2."""
+import os
+from pathlib import Path
 
-"""Raccord entre l'API et le modèle entraîné au TP2."""
+RACINE = Path(__file__).resolve().parents[1]
+MODEL_PATH = Path(
+    os.environ.get("MODEL_PATH")
+    or RACINE / "models" / "sentiment.joblib"
+)
+
+# Le chargeur du package utilise SENTIMENT_MODELE.
+os.environ["SENTIMENT_MODELE"] = str(MODEL_PATH)
+
 from sentiment_app.predict import charger_modele
 from sentiment_app.predict import predict as _predict
 
@@ -7,7 +18,7 @@ SEUIL_ABSTENTION = 0.60
 
 
 class SentimentClassifier:
-    """Enveloppe du modèle TP2 avec abstention."""
+    """Enveloppe du modele TP2 avec abstention."""
 
     model_name = "tfidf-logreg (TP2, models/sentiment.joblib)"
 
@@ -18,7 +29,6 @@ class SentimentClassifier:
         """Renvoie POSITIVE, NEGATIVE ou INDETERMINE."""
         resultat = _predict(text)
         pipeline = charger_modele()
-
         vecteur = pipeline.named_steps["tfidf"].transform([text])
         inconnu = vecteur.nnz == 0
 

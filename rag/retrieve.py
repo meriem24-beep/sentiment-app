@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, cast
 
 from rag.index import Embedder, get_collection
 
@@ -22,7 +23,12 @@ class Retriever:
 
     def search(self, question: str, k: int = 4, tp: str | None = None) -> list[Hit]:
         where = {"tp": tp} if tp else None
-        res = self.col.query(query_embeddings=self.emb.encode([question]), n_results=k, where=where)
+        query = cast(Any, self.col.query)
+        res: Any = query(
+            query_embeddings=self.emb.encode([question]),
+            n_results=k,
+            where=cast(Any, where),
+        )
         hits = []
         for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0], strict=True):
             hits.append(Hit(doc, meta["source"], meta["section"], meta["tp"], score=1.0 - dist))

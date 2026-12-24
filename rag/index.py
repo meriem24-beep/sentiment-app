@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any, cast
 
 import chromadb
 from chromadb.config import Settings
@@ -43,7 +44,7 @@ def ajouter(col: chromadb.Collection, emb: Embedder, chunks) -> int:
         return 0
     col.upsert(
         ids=[c.metadata["chunk_id"] for c in chunks],
-        embeddings=emb.encode([c.texte for c in chunks]),
+        embeddings=cast(Any, emb.encode([c.texte for c in chunks])),
         documents=[c.texte for c in chunks],
         metadatas=[c.metadata for c in chunks],
     )

@@ -54,3 +54,12 @@ packages = ["sentiment_app", "api", "ui"]   # ni les tests, ni les données, ni 
 
 [tool.setuptools.dynamic]
 version = { attr = "sentiment_app.__version__" }
+
+[[tool.mypy.overrides]]
+module = [
+    "chromadb",
+    "chromadb.*",
+    "sentence_transformers",
+    "openai",
+]
+ignore_missing_imports = true

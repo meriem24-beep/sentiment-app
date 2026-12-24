@@ -43,3 +43,10 @@ htmlcov/
 
 !data/*.dvc
 !data/.gitignore
+
+# TP7 : corpus et questions d'evaluation
+!data/corpus/
+!data/corpus/**
+!data/eval/
+!data/eval/**
+data/chroma/

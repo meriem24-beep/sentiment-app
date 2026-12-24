@@ -24,8 +24,11 @@ class Embedder:
         return self.model.encode(textes, normalize_embeddings=True, batch_size=32).tolist()
 
     def trop_longs(self, textes: list[str]) -> int:
-        """Nombre de textes qui dépassent la longueur maximale du modèle (donc tronqués)."""
-        tok, limite = self.model.tokenizer, self.model.max_seq_length
+        """Nombre de textes qui depassent la longueur maximale du modele."""
+        tok = self.model.tokenizer
+        limite = self.model.max_seq_length
+        if limite is None:
+            return 0
         return sum(len(tok(t)["input_ids"]) > limite for t in textes)
 
 

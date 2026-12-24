@@ -16,11 +16,11 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import v1
-from api.rag_router import router as rag_router
-from rag.generate import RagPipeline
 from api.model import load_model
+from api.rag_router import router as rag_router
 from api.schemas import HealthResponse, PredictRequest, PredictResponse
 from api.securite import charger_cles
+from rag.generate import RagPipeline
 
 # Charge les variables du fichier .env sans écraser celles déjà définies.
 load_dotenv()

@@ -156,7 +156,7 @@ def entrainer(ngram_max: int | None = None, allocine: bool = False):
         )
 
         mlflow.log_artifact(str(METRIQUES))
-        mlflow.sklearn.log_model(model, name="model")
+        mlflow.sklearn.log_model(model, artifact_path="model")
 
         print(
             f"F1 macro (test) : {f1:.4f} "

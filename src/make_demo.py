@@ -91,7 +91,7 @@ def main() -> int:
         w.writerow(["review", "label"])
         w.writerows(lignes)
     positifs = sum(1 for _, e in lignes if e == "positive")
-    print(f"{len(lignes)} avis écrits dans {SORTIE.relative_to(RACINE)}")
+    print(f"{len(lignes)} avis écrits dans {SORTIE}")
     print(f"  {positifs} positifs, {len(lignes) - positifs} négatifs")
     print("  dont 100 avis mitigés et 30 neutres, volontairement difficiles")
     return 0

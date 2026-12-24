@@ -1,22 +1,19 @@
-#!/usr/bin/env python
-"""Entraîne et sauvegarde le modèle de sentiment.
+﻿#!/usr/bin/env python
+"""Entrainement TF-IDF avec suivi MLflow."""
 
-Usage :
-  python src/train.py              # jeu de démonstration (data/demo_reviews.csv)
-  python src/train.py --allocine   # vrai jeu public : 20 000 avis Allociné
-
-Produit : models/sentiment.joblib et models/metrics.json
-"""
 import argparse
 import json
 from datetime import date
 from pathlib import Path
 
 import joblib
+import mlflow
+import mlflow.sklearn
 import pandas as pd
+import yaml
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report
+from sklearn.metrics import accuracy_score, f1_score, recall_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
@@ -28,6 +25,8 @@ URL_ALLOCINE = (
 )
 MODELE = RACINE / "models" / "sentiment.joblib"
 METRIQUES = RACINE / "models" / "metrics.json"
+PARAMS = RACINE / "params.yaml"
+DONNEES_PREPAREES = RACINE / "data" / "prepared"
 SEUIL_F1 = 0.85
 GRAINE = 42
 
@@ -37,56 +36,144 @@ def charger(allocine: bool) -> tuple[pd.DataFrame, str]:
         df = pd.read_parquet(URL_ALLOCINE)
         df["label"] = df["label"].map({0: "negative", 1: "positive"})
         return df[["review", "label"]].dropna(), "allocine"
+
     if not DEMO.exists():
-        raise SystemExit("data/demo_reviews.csv absent : lancez d'abord python src/make_demo.py")
+        raise SystemExit(
+            "data/demo_reviews.csv absent : lancez python src/make_demo.py"
+        )
+
     return pd.read_csv(DEMO), "demo"
 
 
-def construire_pipeline() -> Pipeline:
-    """Vectoriseur et modèle dans un seul objet : la même transformation
-    s'applique forcément à l'entraînement et en production."""
+def construire_pipeline(
+    ngram_max: int = 2,
+    min_df: int = 2,
+    seed: int = GRAINE,
+) -> Pipeline:
+    if ngram_max < 1:
+        raise ValueError("ngram_max doit etre >= 1")
+    if min_df < 1:
+        raise ValueError("min_df doit etre >= 1")
+
     return Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
-        ("clf", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=GRAINE)),
+        (
+            "tfidf",
+            TfidfVectorizer(
+                ngram_range=(1, ngram_max),
+                min_df=min_df,
+                sublinear_tf=True,
+            ),
+        ),
+        (
+            "clf",
+            LogisticRegression(
+                max_iter=1000,
+                class_weight="balanced",
+                random_state=seed,
+            ),
+        ),
     ])
+
+
+def entrainer(ngram_max: int | None = None, allocine: bool = False):
+    config = yaml.safe_load(PARAMS.read_text(encoding="utf-8"))
+    cfg = config["train"]
+
+    ngram = int(ngram_max if ngram_max is not None else cfg["ngram_max"])
+    min_df = int(cfg["min_df"])
+    seed = int(cfg["seed"])
+
+    if allocine:
+        df, source = charger(True)
+        train, test = train_test_split(
+            df,
+            test_size=0.2,
+            random_state=seed,
+            stratify=df["label"],
+        )
+    else:
+        train_path = DONNEES_PREPAREES / "train.csv"
+        test_path = DONNEES_PREPAREES / "test.csv"
+
+        if not train_path.exists() or not test_path.exists():
+            raise FileNotFoundError(
+                "Donnees preparees absentes. Lancez d'abord : dvc repro prepare"
+            )
+
+        train = pd.read_csv(train_path)
+        test = pd.read_csv(test_path)
+        source = "demo"
+
+    model = construire_pipeline(ngram, min_df, seed)
+    mlflow.set_experiment("sentiment-app")
+
+    with mlflow.start_run(
+        run_name=f"tfidf-logreg-ngram{ngram}"
+    ) as run:
+        mlflow.set_tag("dataset_version", "demo-192-v1")
+        model.fit(train["review"], train["label"])
+        predictions = model.predict(test["review"])
+
+        f1 = f1_score(test["label"], predictions, average="macro")
+        accuracy = accuracy_score(test["label"], predictions)
+
+        recall_negative = recall_score(
+            test["label"],
+            predictions,
+            labels=["negative"],
+            average=None,
+            zero_division=0,
+        )[0]
+
+        metrics = {
+            "source": source,
+            "date": date.today().isoformat(),
+            "n_train": len(train),
+            "n_test": len(test),
+            "f1_macro": round(float(f1), 4),
+            "accuracy": round(float(accuracy), 4),
+            "recall_negative": round(float(recall_negative), 4),
+            "seuil_f1": SEUIL_F1,
+        }
+
+        mlflow.log_params({
+            "seed": seed,
+            "ngram_max": ngram,
+            "ngram_range": f"1-{ngram}",
+            "min_df": min_df,
+        })
+        mlflow.log_metrics({
+            "f1_macro": float(f1),
+            "accuracy": float(accuracy),
+            "recall_negative": float(recall_negative),
+        })
+
+        MODELE.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(model, MODELE)
+        METRIQUES.write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
+        mlflow.log_artifact(str(METRIQUES))
+        mlflow.sklearn.log_model(model, artifact_path="model")
+
+        print(
+            f"F1 macro (test) : {f1:.4f} "
+            f"| ngram_max : {ngram} "
+            f"| run MLflow : {run.info.run_id}"
+        )
+
+        return {"run_id": run.info.run_id, **metrics}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--allocine", action="store_true", help="utiliser le jeu public Allociné")
+    parser.add_argument("--ngram-max", type=int)
+    parser.add_argument("--allocine", action="store_true")
     args = parser.parse_args()
 
-    df, source = charger(args.allocine)
-    print(f"Source : {source}, {len(df)} avis ({(df.label == 'negative').sum()} négatifs)")
-
-    # Découper AVANT toute transformation : sinon le jeu de test fuite dans l'entraînement
-    X_train, X_test, y_train, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
-    print(f"{len(X_train)} avis d'entraînement, {len(X_test)} de test")
-
-    pipeline = construire_pipeline()
-    pipeline.fit(X_train, y_train)
-    print(f"Vocabulaire : {len(pipeline.named_steps['tfidf'].vocabulary_)} termes")
-
-    rapport = classification_report(y_test, pipeline.predict(X_test), output_dict=True, zero_division=0)
-    f1 = rapport["macro avg"]["f1-score"]
-    print(f"F1 macro sur le jeu de test : {f1:.3f} (seuil {SEUIL_F1})")
-
-    MODELE.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, MODELE)
-    METRIQUES.write_text(json.dumps({
-        "source": source,
-        "date": date.today().isoformat(),
-        "n_train": len(X_train),
-        "n_test": len(X_test),
-        "f1_macro": round(f1, 4),
-        "accuracy": round(rapport["accuracy"], 4),
-        "recall_negative": round(rapport["negative"]["recall"], 4),
-        "seuil_f1": SEUIL_F1,
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Modèle : {MODELE.relative_to(RACINE)}")
-    print(f"Métriques : {METRIQUES.relative_to(RACINE)} (versionné dans Git, contrairement au modèle)")
+    entrainer(args.ngram_max, args.allocine)
     return 0
 
 

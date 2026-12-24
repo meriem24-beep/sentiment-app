@@ -1,0 +1,14 @@
+prepare:
+  seed: 42
+  test_size: 0.25
+
+train:
+  seed: 42
+  ngram_max: 3
+  min_df: 1
+
+promote:
+  model_name: sentiment
+  alias: champion
+  min_f1: 0.80
+  metric: f1_macro

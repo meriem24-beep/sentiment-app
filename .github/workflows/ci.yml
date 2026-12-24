@@ -16,6 +16,8 @@ jobs:
         run: . .venv/bin/activate && mypy api
       - name: Préparer les données de démonstration
         run: . .venv/bin/activate && python src/make_demo.py
+      - name: Preparer les donnees avec DVC
+        run: . .venv/bin/activate && dvc repro prepare
       - name: Entraîner le modèle
         run: . .venv/bin/activate && python src/train.py
       - name: Tests et couverture

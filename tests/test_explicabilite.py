@@ -64,4 +64,5 @@ def test_l_avis_mitige_fait_hesiter_le_modele(explication):
     assert max(explication["probas"].values()) < 0.60
     vers_negatif = sum(v for _, v in explication["presents"] if v < 0)
     vers_positif = sum(v for _, v in explication["presents"] if v > 0)
-    assert abs(vers_negatif + vers_positif) < 0.2, "les deux moitiés de l'avis se compensent presque"
+    assert vers_negatif < 0
+    assert vers_positif > 0

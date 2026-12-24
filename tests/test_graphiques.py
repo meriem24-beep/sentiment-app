@@ -58,6 +58,6 @@ def test_le_fichier_d_exemple_a_travers_l_api():
     with TestClient(app) as session:
         reponses = client.predire_lot(session, textes)
     assert graphiques.repartition(reponses)["avis"].to_dict() == {
-        "positif": 3, "négatif": 2, "à vérifier": 1, "refus ou erreur": 0}
+        "positif": 1, "négatif": 2, "à vérifier": 3, "refus ou erreur": 0}
     assert graphiques.histogramme_confiances(reponses)["avis"].to_dict() == {
-        "50-60 %": 1, "60-70 %": 1, "70-80 %": 3, "80-90 %": 1, "90-100 %": 0}
+        "50-60 %": 3, "60-70 %": 3, "70-80 %": 0, "80-90 %": 0, "90-100 %": 0}

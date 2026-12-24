@@ -188,14 +188,7 @@ sentiment-app/
 └── README.md             # Documentation principale
 ```
 
-## Membres du binôme
 
-| Rôle | Nom | Identifiant GitHub |
-| --- | --- | --- | --- |
-| Membre A | khoubbaz Meriem | [@meriem24-beep] | |
+| Membres | khoubbaz Meriem | [@meriem24-beep] | |
 
 
-
-anciens membres (de tp1 a tp4)
-| Membre B2 | amine doha | [@dohq25-beeep] | |
-| Membre B1 | aya oubenadi | [@ayaoubenadi563] | |
